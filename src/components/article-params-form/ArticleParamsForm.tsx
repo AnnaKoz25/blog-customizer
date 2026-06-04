@@ -3,7 +3,7 @@ import { Button } from 'src/ui/button';
 import { RadioGroup } from 'src/ui/radio-group';
 import { Select } from 'src/ui/select';
 import styles from './ArticleParamsForm.module.scss';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Text } from 'src/ui/text/Text';
 import {
@@ -19,20 +19,47 @@ import {
 import { Separator } from 'src/ui/separator';
 
 type ArticleFormProps = {
-	applyChange: (options: ArticleStateType) => void; // функция, принимает объект со всеми параметрами формы
+	applyChange: (options: ArticleStateType) => void;
 };
 
 export const ArticleParamsForm = ({ applyChange }: ArticleFormProps) => {
-	const [isOpen, setIsOpen] = useState(false); // создали общее состояние для кнопки и видимости формы
-	const changeOpen = () => setIsOpen((current) => !current); // создали обработчик, меняет состояние на противоположное
+	const [isFormOpen, setIsFormOpen] = useState(false);
+	const changeFormOpen = () => setIsFormOpen((current) => !current);
 	const [formState, setFormState] =
-		useState<ArticleStateType>(defaultArticleState); //состояние для всех полей формы
+		useState<ArticleStateType>(defaultArticleState);
+
+	const formRef = useRef<HTMLFormElement>(null); //для сайдбара
+
+	useEffect(() => {
+		if (!isFormOpen) {
+			return;
+		}
+
+		const handleClick = (event: MouseEvent) => {
+			if (formRef.current && !formRef.current.contains(event.target as Node)) {
+				setIsFormOpen(false);
+			}
+		};
+
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				setIsFormOpen(false);
+			}
+		};
+
+		window.addEventListener('mousedown', handleClick);
+		window.addEventListener('keydown', handleKeyDown);
+		return () => {
+			window.removeEventListener('mousedown', handleClick);
+			window.removeEventListener('keydown', handleKeyDown);
+		};
+	}, [isFormOpen]);
 
 	const resetHandler = () => {
-		//создали обработчик сброса до значений по умолчанию
 		setFormState(defaultArticleState);
-		applyChange(defaultArticleState); //вернули страницу в первоначальный вид
+		applyChange(defaultArticleState);
 	};
+
 	// универсальный обработчик для всех полей, функция в функции
 	const changeHandler = (field: keyof ArticleStateType) => {
 		//field - изменяемое поле, обязано быть каким-либо ключом из типа ArticleStateType
@@ -41,25 +68,26 @@ export const ArticleParamsForm = ({ applyChange }: ArticleFormProps) => {
 			setFormState((curr) => ({ ...curr, [field]: value })); //копируем текущий объект состояния, но меняем значение того поля, которое выбрал пользователь
 		};
 	};
-	//обработчик отправки формы
+
 	const submitHandler = (e: FormEvent) => {
-		e.preventDefault(); //отменяем перезагрузку
+		e.preventDefault();
 		applyChange(formState); //функция от родителя (пропс), передаем туда текущее состояние формы (поднимаем до родителя)
 	};
 	return (
 		<>
-			<ArrowButton isOpen={isOpen} onClick={changeOpen} />
+			<ArrowButton isOpen={isFormOpen} onClick={changeFormOpen} />
 			<aside
-				className={clsx(styles.container, { [styles.container_open]: isOpen })}>
-				{' '}
-				{/* styles.container - всегда, styles.container_open - будет добавляться в зависимости от состояния*/}
-				<form className={styles.form} onSubmit={submitHandler}>
-					{' '}
-					{/* предотвращаем отправку формы */}
-					<Text as='h1' size={31} weight={800} uppercase dynamicLite>
+				className={clsx(styles.container, {
+					[styles.container_open]: isFormOpen,
+				})}
+				ref={formRef}>
+				<form
+					className={styles.form}
+					onSubmit={submitHandler}
+					onReset={resetHandler}>
+					<Text as='h1' size={31} weight={800} uppercase>
 						Задайте параметры
-					</Text>{' '}
-					{/* по примеру Article */}
+					</Text>
 					<Select
 						selected={formState.fontFamilyOption}
 						options={fontFamilyOptions}
@@ -88,12 +116,7 @@ export const ArticleParamsForm = ({ applyChange }: ArticleFormProps) => {
 						onChange={changeHandler('contentWidth')}
 						title='ширина контента'></Select>
 					<div className={styles.bottomContainer}>
-						<Button
-							title='Сбросить'
-							htmlType='reset'
-							type='clear'
-							onClick={resetHandler}
-						/>
+						<Button title='Сбросить' htmlType='reset' type='clear' />
 						<Button title='Применить' htmlType='submit' type='apply' />
 					</div>
 				</form>

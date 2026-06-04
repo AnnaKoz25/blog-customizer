@@ -1,5 +1,4 @@
 import { CSSProperties, useState } from 'react';
-import clsx from 'clsx';
 
 import { Article } from '../article/Article';
 import { ArticleParamsForm } from '../article-params-form/ArticleParamsForm';
@@ -14,13 +13,9 @@ export const App = () => {
 	const [statePage, setStatePage] =
 		useState<ArticleStateType>(defaultArticleState);
 
-	const pageOptions = (options: ArticleStateType) => {
-		//берет настройки, которые пришли из формы
-		setStatePage(options); //применяет настройки из формы к странице (через состояние)
-	};
 	return (
 		<main
-			className={clsx(styles.main)}
+			className={styles.main}
 			style={
 				//теперь переменные зависят от состояния страницы
 				{
@@ -31,8 +26,7 @@ export const App = () => {
 					'--bg-color': statePage.backgroundColor.value,
 				} as CSSProperties
 			}>
-			<ArticleParamsForm applyChange={pageOptions} />{' '}
-			{/* связь с дочерним компонентом, оттуда через applyChange(formState) приходят новые настройки */}
+			<ArticleParamsForm applyChange={setStatePage} />
 			<Article />
 		</main>
 	);
